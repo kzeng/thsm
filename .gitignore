@@ -1,0 +1,27 @@
+# PlatformIO
+.pio/
+.platformio-core/
+
+# Build artifacts
+*.bin
+*.elf
+*.hex
+*.map
+*.lst
+*.o
+*.a
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+
+# Editor metadata
+.vscode/
+.idea/
+
+# OS metadata
+.DS_Store
+Thumbs.db
