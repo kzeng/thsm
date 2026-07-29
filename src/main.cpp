@@ -76,17 +76,60 @@ void printRawDhtData(const DhtRawData &raw, ErrorCode error) {
   Serial.println(raw.lastPulseUs);
 }
 
+void pollLoraRx() {
+  if constexpr (!AppConfig::LoraEnabled || !AppConfig::LoraDebugRxEnabled) {
+    return;
+  }
+
+  static char rxBuffer[96];
+  static uint8_t rxLength = 0;
+
+  while (Serial1.available() > 0) {
+    const char ch = static_cast<char>(Serial1.read());
+    if (ch == '\r') {
+      continue;
+    }
+
+    if (ch == '\n') {
+      if (rxLength > 0) {
+        rxBuffer[rxLength] = '\0';
+        Serial.print("LORA,RX,");
+        Serial.println(rxBuffer);
+        rxLength = 0;
+      }
+      continue;
+    }
+
+    if (rxLength < sizeof(rxBuffer) - 1) {
+      rxBuffer[rxLength++] = ch;
+    } else {
+      rxBuffer[rxLength] = '\0';
+      Serial.print("LORA,RX,");
+      Serial.println(rxBuffer);
+      rxLength = 0;
+    }
+  }
+}
+
+void waitWithLoraRx(uint32_t waitMs) {
+  const uint32_t start = millis();
+  while (millis() - start < waitMs) {
+    pollLoraRx();
+    delay(10);
+  }
+}
+
 void setup() {
   Serial.begin(AppConfig::DebugBaud);
   if constexpr (AppConfig::LoraEnabled) {
-    lora.begin(AppConfig::LoraBaud);
+    lora.begin(AppConfig::LoraBaud, AppConfig::LoraAuxPin, AppConfig::LoraAuxEnabled);
   }
   dht.begin();
   battery.begin();
   led.begin();
   led.startup();
 
-  Serial.println("THSM DHT11 test boot");
+  Serial.println("THSM boot");
   delay(AppConfig::DhtPowerOnDelayMs);
 }
 
@@ -102,7 +145,17 @@ void loop() {
 
   bool sent = true;
   if constexpr (AppConfig::LoraEnabled) {
+    if constexpr (AppConfig::LoraPingEnabled) {
+      char ping[32];
+      snprintf(ping, sizeof(ping), "PING,%lu", static_cast<unsigned long>(sequenceNumber));
+      const bool pingSent = lora.sendLine(ping);
+      Serial.print("LORA,PING,");
+      Serial.println(pingSent ? "OK" : "FAIL");
+    }
+
     sent = lora.sendLine(frame);
+    Serial.print("LORA,TX,");
+    Serial.println(sent ? "OK" : "FAIL");
   }
   Serial.println(frame);
   printRawDhtData(raw, sensorError);
@@ -113,5 +166,5 @@ void loop() {
     led.success();
   }
 
-  delay(AppConfig::SampleIntervalMs);
+  waitWithLoraRx(AppConfig::SampleIntervalMs);
 }

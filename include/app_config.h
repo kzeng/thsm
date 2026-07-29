@@ -6,15 +6,20 @@ namespace AppConfig {
 
 constexpr const char *DeviceId = "THSM-0001";
 constexpr uint32_t SampleIntervalMs = 5000;
-constexpr bool LoraEnabled = false;
+constexpr bool LoraEnabled = true;
 constexpr bool DhtRawDebugEnabled = true;
 
 constexpr uint8_t DhtPin = PB12;
 constexpr uint8_t StatusLedPin = PC13;
 constexpr uint8_t BatteryAdcPin = PA0;
+constexpr uint8_t LoraAuxPin = PB15;
 
 constexpr uint32_t DebugBaud = 115200;
 constexpr uint32_t LoraBaud = 9600;
+constexpr bool LoraAuxEnabled = false;
+constexpr bool LoraPingEnabled = false;
+constexpr bool LoraDebugRxEnabled = true;
+constexpr uint16_t LoraReadyTimeoutMs = 2000;
 
 constexpr uint8_t DhtMaxRetries = 1;
 constexpr uint16_t DhtRetryDelayMs = 2000;
